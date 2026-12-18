@@ -56,7 +56,18 @@ jobs:
 
       - name: Build Android APK
         run: |
-          buildozer -v android debug
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Show error summary
+        if: failure()
+        run: |
+          echo "=== 40 baris error terakhir ==="
+          grep -n -i -E "error|failed|traceback|not found" build.log \
+            | grep -v -E "checking|Werror|Wno-error|print-multi-os|no input files" \
+            | tail -40
+          echo "=== 40 baris terakhir sebelum Buildozer gagal ==="
+          grep -n -B40 "Buildozer failed to execute" build.log | head -60
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
