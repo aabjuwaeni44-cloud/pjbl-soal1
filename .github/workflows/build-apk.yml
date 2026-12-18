@@ -46,13 +46,17 @@ jobs:
           unzip -q commandlinetools-linux-11076708_latest.zip
           rm -rf latest
           mv cmdline-tools latest
+          # Symlink supaya Buildozer menemukan sdkmanager di path lamanya
+          mkdir -p $SDK/tools/bin
+          ln -sf $SDK/cmdline-tools/latest/bin/sdkmanager $SDK/tools/bin/sdkmanager
+          set +o pipefail
           yes | $SDK/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $SDK/cmdline-tools/latest/bin/sdkmanager \
             "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
       - name: Build Android APK
         run: |
-          yes | buildozer -v android debug
+          buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
