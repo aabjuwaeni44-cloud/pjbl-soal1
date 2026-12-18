@@ -22,11 +22,11 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec', 'requirements.txt') }}
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
           restore-keys: |
             buildozer-${{ runner.os }}-
 
-      - name: Install system dependencies for Buildozer
+      - name: Install system dependencies
         run: |
           sudo apt-get update -y
           sudo apt-get install -y --no-install-recommends \
@@ -39,13 +39,24 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "cython<3.0" buildozer
 
+      - name: Accept SDK licenses & fix env
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+        run: |
+          mkdir -p ~/.buildozer/android/platform/android-sdk/licenses
+          printf "8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > ~/.buildozer/android/platform/android-sdk/licenses/android-sdk-license
+          printf "84831b9409646a918e30573bab4c9c91346d8abd" > ~/.buildozer/android/platform/android-sdk/licenses/android-sdk-preview-license
+
       - name: Build Android APK
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
-          GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-          ANDROID_ACCEPT_SDK_LICENSE: "yes"
+          ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2g"
+          BUILDOZER_WARN_ON_ROOT: "0"
         run: |
-          buildozer android debug
+          buildozer -v android debug 2>&1 | tee buildozer.log
+          grep -iE "error:|exception|failed|no space|permission|sdk|ndk|gradle|clang|lld|cython" buildozer.log | tail -n 30 || true
+          test -f bin/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -53,3 +64,10 @@ jobs:
         with:
           name: pjbl-soal1-apk
           path: bin/*.apk
+
+      - name: Upload build log if failed
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pjbl-soal1-build-log
+          path: buildozer.log
