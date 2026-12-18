@@ -45,7 +45,7 @@ jobs:
           GRADLE_OPTS: "-Dorg.gradle.daemon=false"
           ANDROID_ACCEPT_SDK_LICENSE: "yes"
         run: |
-          yes | buildozer android debug
+          buildozer android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
